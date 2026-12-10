@@ -8,11 +8,21 @@ The canonical trigger is the
 workflow. SSH-from-laptop is documented at the bottom as a fallback for
 when GitHub Actions is unavailable.
 
+This runbook only covers hosts that aren't enrolled in
+[coordinator-authorized automatic updates](automatic-pir-updates.md). As of
+December 2026 every production replica is enrolled, and the workflow refuses
+enrolled hosts with `Host is enrolled in signed updates; use the coordinator
+dashboard or uninstall the updater first`. An enrolled host changes snapshot
+height or binary only when the valargroup coordinator signs a new target and
+the resulting `token-holder-voting-config` PR merges. See that runbook for the
+flow.
+
 ## When to use
 
 | Scenario | Action |
 |----------|--------|
-| The environment `pir.json` has a new `snapshot_height` and replicas need to pick up the new snapshot. | Run `Restart PIR fleet` with `targets=both`. |
+| Enrolled hosts need a new snapshot height or `nf-server` binary. | Don't use this workflow. Publish any new snapshot, then have the coordinator sign the new target. See [`automatic-pir-updates.md`](automatic-pir-updates.md). |
+| A host that isn't enrolled needs to pick up a new `snapshot_height` from the environment `pir.json`. | Run `Restart PIR fleet` with `targets` set to that host. |
 | Sentry fired `alert:snapshot_stale` for one host and the underlying issue is resolved. | Run `Restart PIR fleet` with `targets=primary` or `targets=backup`. |
 | You changed `/etc/default/nf-server` (e.g. flipped `SVOTE_PIR_CONFIG_URL` to a staging mirror). | Run `Restart PIR fleet` with `targets=both`. |
 | You need to force replicas onto a specific already-published DO snapshot, regardless of `pir.json`. | Run `Restart PIR fleet` with `height=<snapshot_height>`. |
@@ -140,10 +150,16 @@ All four should report the expected `zcash_network`, `nullifier_pool:
 | Job fails with `tier1.bin size mismatch` (or similar) | The selected network directory contains a partial bootstrap. | Clear only `/opt/nf-ingest/pir-data/<network>/*` and restart. |
 | Sentry fires `alert:snapshot_stale` for the host you just restarted | Same as the row above — bootstrap fell through and `served < expected` for >30 minutes. | Same recovery. The watchdog emits a follow-up info event ("snapshot height converged") once the gap closes. |
 
+Don't re-publish a height that a signed `pir_attestations.json` selects. A
+re-publish rewrites `manifest.json`, which invalidates that signature for
+enrolled hosts.
+
 ## SSH fallback (CI unavailable)
 
 If GitHub Actions is down, you can do the same rolling restart from a
-laptop with SSH access:
+laptop with SSH access. This path skips the workflow's enrollment check, so
+first confirm the host has neither `/opt/pir-updater/settings.json` nor
+`/opt/pir-updater/enrollment.json`.
 
 ```bash
 # Pre-flight: confirm all replicas are healthy on the current height
@@ -175,9 +191,11 @@ externally](#confirming-convergence-externally).
   install and configuration, including `/etc/default/nf-server`.
 - [`docs/runbooks/ci-setup.md`](ci-setup.md) — CI/CD pipeline, GitHub
   secrets, and the Sentry-side wiring for the snapshot-stale alert.
-- [Snapshot-bump runbook](https://valargroup.github.io/shielded-vote-book/operations/snapshot-bumps.html)
-  in `shielded-vote-book` — end-to-end procedure for publishing a snapshot,
-  updating `<env>/pir.json`, and moving the fleet from one height to the next.
+- [`docs/runbooks/automatic-pir-updates.md`](automatic-pir-updates.md) — how
+  enrolled hosts follow the coordinator-signed `pir.json`, and updater recovery.
+- [Snapshot-bump runbook](https://github.com/valargroup/shielded-vote-book/blob/main/operations/snapshot-bumps.md)
+  in `shielded-vote-book` — production procedure for moving enrolled hosts to a
+  new height: publish, coordinator signing, config merge, and verification.
 - [`Publish nullifier snapshot`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/publish-snapshot.yml) — what to run before this workflow if no snapshot exists at the new height yet.
 - [`Deploy nf-server`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/deploy.yml) — what to run instead of this workflow when shipping a new binary; it uses the same four-host rolling order.
 - Snapshot-stale watchdog: [`docs/runbooks/ci-setup.md#snapshot-stale-alerting`](ci-setup.md#snapshot-stale-alerting).
