@@ -194,7 +194,7 @@ externally](#confirming-convergence-externally).
   secrets, and the Sentry-side wiring for the snapshot-stale alert.
 - [`docs/runbooks/automatic-pir-updates.md`](automatic-pir-updates.md) — how
   enrolled hosts follow the coordinator-signed `pir.json`, and updater recovery.
-- [Snapshot-bump runbook](https://github.com/valargroup/shielded-vote-book/blob/main/operations/snapshot-bumps.md)
+- [Snapshot-bump runbook](https://valargroup.gitbook.io/shielded-vote-docs/operations/snapshot-bumps)
   in `shielded-vote-book` — production procedure for moving enrolled hosts to a
   new height: publish, coordinator signing, config merge, and verification.
 - [`Publish nullifier snapshot`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/publish-snapshot.yml) — what to run before this workflow if no snapshot exists at the new height yet.

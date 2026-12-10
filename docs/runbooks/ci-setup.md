@@ -238,7 +238,7 @@ make sync
 
 Then check `http://localhost:3000/health` and `http://localhost:3000/root`.
 
-[runbook]: https://github.com/valargroup/shielded-vote-book/blob/main/operations/snapshot-bumps.md
+[runbook]: https://valargroup.gitbook.io/shielded-vote-docs/operations/snapshot-bumps
 
 ---
 
@@ -371,4 +371,4 @@ nullifier path to `nf-server serve`, update it to a single `--pir-data-dir` (and
 `nullifier-query-server.service`, and move any `nullifiers.*` files under that
 directory as described in [Moving cached data to the deploy directory](#moving-cached-data-to-the-deploy-directory).
 
-[runbook]: https://github.com/valargroup/shielded-vote-book/blob/main/operations/snapshot-bumps.md
+[runbook]: https://valargroup.gitbook.io/shielded-vote-docs/operations/snapshot-bumps
