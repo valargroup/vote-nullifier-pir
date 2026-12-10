@@ -185,20 +185,22 @@ Verification order:
 
 ### Bumping to a new snapshot
 
-To move to a new configured snapshot height, run
+Hosts enrolled in [automatic updates](automatic-pir-updates.md) follow the
+coordinator-signed environment `pir.json`. To move them to a new height, run
 [`publish-snapshot.yml`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/publish-snapshot.yml)
-for the new height, update the matching environment `pir.json` in
-`token-holder-voting-config` to that `snapshot_height`, then trigger
+for the new height with `target_environment` set to the environment, since it
+defaults to `staging`. The valargroup coordinator then signs the new target on
+the vote-sdk dashboard's **Authorize PIR update** page, and the resulting
+`token-holder-voting-config` PR is merged. See the
+[end-to-end operator runbook][runbook] for the production procedure.
+
+`restart.yml` refuses enrolled hosts. A host that isn't enrolled picks up the
+`pir.json` height when
 [`restart.yml`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/restart.yml)
-to roll the fleet (backup-beta, backup, primary-beta, then primary, with per-host
-`served_height >= expected_height` verification when a configured height exists).
-See the
-[in-repo restart runbook](restart-pir-fleet.md) for the
-restart step in detail, or the [end-to-end operator runbook][runbook]
-for the full bump procedure. The old per-host timer-based resync flow
-was removed from `vote-infrastructure/cloud-init/pir.yaml`; use
-[`host-sync.yml`](https://github.com/valargroup/vote-nullifier-pir/blob/main/.github/workflows/host-sync.yml)
-if you need `nf-server sync` + restart on one machine outside the publish path.
+rolls it, as described in the [in-repo restart runbook](restart-pir-fleet.md).
+Hosts only take published snapshots. The old timer-based resync in
+`vote-infrastructure/cloud-init/pir.yaml` and the direct `host-sync.yml`
+workflow have both been removed.
 
 For the one-time Orchard-to-Ironwood migration:
 
@@ -218,7 +220,7 @@ and identify `nullifier_pool: "ironwood"` with `dataset_version: 2`.
 
 ### Manual runs
 
-`deploy.yml`, `restart.yml`, `publish-snapshot.yml`, and `host-sync.yml`
+`deploy.yml`, `restart.yml`, and `publish-snapshot.yml`
 all support `workflow_dispatch`, so you can trigger them from
 **Actions > Run workflow** without pushing to `main`.
 
@@ -236,7 +238,7 @@ make sync
 
 Then check `http://localhost:3000/health` and `http://localhost:3000/root`.
 
-[runbook]: https://valargroup.github.io/shielded-vote-book/operations/snapshot-bumps.html
+[runbook]: https://valargroup.gitbook.io/shielded-vote-docs/operations/snapshot-bumps
 
 ---
 
@@ -369,4 +371,4 @@ nullifier path to `nf-server serve`, update it to a single `--pir-data-dir` (and
 `nullifier-query-server.service`, and move any `nullifiers.*` files under that
 directory as described in [Moving cached data to the deploy directory](#moving-cached-data-to-the-deploy-directory).
 
-[runbook]: https://valargroup.github.io/shielded-vote-book/operations/snapshot-bumps.html
+[runbook]: https://valargroup.gitbook.io/shielded-vote-docs/operations/snapshot-bumps
