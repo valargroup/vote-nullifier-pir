@@ -198,10 +198,9 @@ the vote-sdk dashboard's **Authorize PIR update** page, and the resulting
 `pir.json` height when
 [`restart.yml`](https://github.com/valargroup/vote-nullifier-pir/actions/workflows/restart.yml)
 rolls it, as described in the [in-repo restart runbook](restart-pir-fleet.md).
-The old per-host timer-based resync flow
-was removed from `vote-infrastructure/cloud-init/pir.yaml`; use
-[`host-sync.yml`](https://github.com/valargroup/vote-nullifier-pir/blob/main/.github/workflows/host-sync.yml)
-if you need `nf-server sync` + restart on one machine outside the publish path.
+Hosts only take published snapshots. The old timer-based resync in
+`vote-infrastructure/cloud-init/pir.yaml` and the direct `host-sync.yml`
+workflow have both been removed.
 
 For the one-time Orchard-to-Ironwood migration:
 
@@ -221,7 +220,7 @@ and identify `nullifier_pool: "ironwood"` with `dataset_version: 2`.
 
 ### Manual runs
 
-`deploy.yml`, `restart.yml`, `publish-snapshot.yml`, and `host-sync.yml`
+`deploy.yml`, `restart.yml`, and `publish-snapshot.yml`
 all support `workflow_dispatch`, so you can trigger them from
 **Actions > Run workflow** without pushing to `main`.
 

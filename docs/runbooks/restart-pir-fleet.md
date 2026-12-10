@@ -39,6 +39,7 @@ snapshot. There is no harm in running it again.
 
 | Input | Default | Notes |
 |-------|---------|-------|
+| `target_environment` | `production` | `staging` or `production`. Selects the GitHub Environment that supplies the fleet secrets and variables. |
 | `targets` | `both` | `both`, `primary`, `backup`, `primary-beta`, or `backup-beta`. |
 | `verify_height_converged` | `true` | After restart, fail the job if `nf_snapshot_served_height < nf_snapshot_expected_height`. Set `false` if you intentionally want to restart without checking convergence (e.g. you're rolling back to an older config and `expected` is going to be lower than `served`). |
 | `height` | *(empty)* | Optional forced DO snapshot height. Must be numeric, a multiple of 10, and already published under the environment's `SNAPSHOTS_BASE_URL`. |
