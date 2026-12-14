@@ -15,12 +15,14 @@ environments.
    requirements; Linux arm64 uses the native ARM release.
 2. Open **Authorize PIR update** in the vote-sdk admin dashboard connected to
    the intended environment. Its `SVOTE_ZCASH_NETWORK` must be configured.
-3. Select the environment, explicit release tag, and snapshot height. Review
-   the proposed pair, network, and artifact hashes. Check that the snapshot is
-   appropriate for the active voting round.
+3. Check that the page names the intended environment. The dashboard derives
+   it from its own configuration, so the page offers no choice. Enter an
+   explicit release tag and snapshot height, then review the proposed pair,
+   network, and artifact hashes. Check that the snapshot is appropriate for the
+   active voting round.
 4. Connect the valargroup coordinator's Keplr wallet, then **Sign and create
    pull request**. Signing uses the existing local coordinator derivation flow.
-   Use the valargroup key pinned for the selected environment. If its derivation
+   Use the valargroup key pinned for that environment. If its derivation
    chain differs from the connected chain, set **Signing key’s original chain ID**
    to the chain where that key was derived and connect that chain in Keplr first.
 5. Review and merge the PR in token-holder-voting-config. The PR commits both
