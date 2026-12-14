@@ -2,8 +2,9 @@
 # under s3://${DO_BUCKET}/snapshots/<network>/<height>/ for download by replicas
 # and the admin UI. Runs on the canonical snapshot publisher host.
 #
-# Syncs the canonical publisher data, writes tier blobs under /tmp, and never
-# restarts the service. The reset input is only for one-time dataset migrations.
+# Builds with the nf-server from the publisher_release_tag release, not the
+# binary the host serves with. Syncs the canonical publisher data, writes tier
+# blobs under /tmp, and never restarts the service. The reset input is only for one-time dataset migrations.
 #
 # Requires repository or environment secrets:
 #   PIR_SNAPSHOT_PUBLISHER_HOST, DEPLOY_USER, SSH_KEY,
@@ -159,7 +160,7 @@ jobs:
               --argjson version "$EXPECTED_DATASET_VERSION" \
               '.nullifier_pool == $pool and .dataset_version == $version' \
               <<<"$DATASET_INFO" >/dev/null; then
-              echo "ERROR: installed nf-server is not Ironwood dataset version 1; refusing to sync or reset" >&2
+              echo "ERROR: nf-server $PUBLISHER_RELEASE_TAG is not Ironwood dataset version $EXPECTED_DATASET_VERSION; refusing to sync or reset" >&2
               exit 1
             fi
             if [ "$RESET_DATASET" = "true" ]; then
