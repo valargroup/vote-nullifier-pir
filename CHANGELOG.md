@@ -15,6 +15,12 @@
   Add operator instructions for disabling MPTCP and verifying Caddy and
   `nf-server` listeners without restarting the PIR backend.
 
+# imt-tree 0.9.1-rc.1, pir-types 0.10.1-rc.1 and pir-client 0.11.1-rc.1 (2026-12-15)
+
+- Align the default backend with Common 7.0.1-rc.1 through
+  `voting-crypto-deps 0.6.1-rc.1`. Update the three libraries together.
+  The wire format and upstream backend are unchanged.
+
 # imt-tree 0.9.0, pir-types 0.10.0 and pir-client 0.11.0
 
 - The default backend uses Common 7.0.0 through `voting-crypto-deps 0.6.0`.
