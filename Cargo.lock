@@ -5118,7 +5118,8 @@ dependencies = [
 [[package]]
 name = "voting-crypto-deps"
 version = "0.6.1-rc.1"
-source = "git+https://github.com/valargroup/voting-circuits.git?rev=0a7e567e4f5fed307a9a65b2572115a08a93277e#0a7e567e4f5fed307a9a65b2572115a08a93277e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ff118409ddb5fe45c738203981e9692d9406a249c3e39f6642c88529433b0b2"
 dependencies = [
  "halo2_gadgets",
  "pasta_curves",
