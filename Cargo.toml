@@ -22,3 +22,8 @@ voting-crypto-deps = { version = "=0.6.1-rc.2", default-features = false }
 [profile.release]
 lto = "fat"
 codegen-units = 1
+
+# Temporary: drop this and regenerate Cargo.lock once voting-crypto-deps
+# 0.6.1-rc.2 is published.
+[patch.crates-io]
+voting-crypto-deps = { git = "https://github.com/valargroup/voting-circuits.git", rev = "beec93d8fe24601cf8a3badeb422859a45e43336" }
