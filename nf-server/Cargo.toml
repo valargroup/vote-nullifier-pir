@@ -55,10 +55,10 @@ prometheus         = { version = "0.13", default-features = false, features = ["
 # Always needed
 # Select the protocol parser matching the tree's crypto backend. Both versions
 # support Ironwood; neither backend may pull the other's crypto dependency graph.
-# The published 17.2.0 decoder pins the Common 7 release candidate.
-zakura-chain = { git = "https://github.com/zakura-core/zakura.git", rev = "f5d5665a78a476114232e55a72f7aa0084ecc068", default-features = false, optional = true }
+# Pin the chain decoder that uses the same Common 7.0.1-rc.3 types as the voting libraries.
+zakura-chain = { git = "https://github.com/zakura-core/zakura.git", rev = "e9270d12c3dcfce86f4a1c51be01f22998e0a070", default-features = false, optional = true }
 # Align multicore with zakura-chain's maybe-rayon/threads feature unification.
-zakura-halo2-proofs = { version = "=7.0.1-rc.1", default-features = false, features = ["batch", "multicore"], optional = true }
+zakura-halo2-proofs = { version = "=7.0.1-rc.3", default-features = false, features = ["batch", "multicore"], optional = true }
 upstream-primitives = { package = "zcash_primitives", version = "=0.31.0-pre.0", default-features = false, features = ["std"], optional = true }
 upstream-orchard = { package = "orchard", version = "0.16", default-features = false, features = ["std"], optional = true }
 upstream-chain = { package = "zebra-chain", version = "=14.0.0", default-features = false, optional = true }
