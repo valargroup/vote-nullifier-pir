@@ -16,6 +16,20 @@ pub const fn nu6_3_activation_height(network: ZcashNetwork) -> u64 {
     }
 }
 
+/// NU8 activation height on Zcash Mainnet, the first block that can hold Bonsai coins.
+pub const NU8_MAINNET_ACTIVATION_HEIGHT: u64 = 3_685_000;
+
+/// NU8 activation height on Zcash Testnet.
+pub const NU8_TESTNET_ACTIVATION_HEIGHT: u64 = 4_726_000;
+
+/// NU8 activation height for `network`.
+pub const fn nu8_activation_height(network: ZcashNetwork) -> u64 {
+    match network {
+        ZcashNetwork::Main => NU8_MAINNET_ACTIVATION_HEIGHT,
+        ZcashNetwork::Test => NU8_TESTNET_ACTIVATION_HEIGHT,
+    }
+}
+
 /// Default lightwalletd gRPC endpoints used when no override is provided.
 pub const DEFAULT_LWD_URLS: &[&str] = &[
     "https://us.zec.stardust.rest:443",
@@ -39,11 +53,26 @@ pub const INVALIDATE_AFTER_BLOCKS_TIER_FILES: &[&str] =
 /// Validate that `height` is a legal export target: at or above NU6.3 activation
 /// and a multiple of 10 (the ingestion block-alignment granularity).
 pub fn validate_export_height(height: u64, network: ZcashNetwork) -> anyhow::Result<()> {
-    let activation_height = nu6_3_activation_height(network);
+    validate_snapshot_height(height, network, "NU6.3", nu6_3_activation_height(network))
+}
+
+/// Validate that `height` is a legal Bonsai address list snapshot: at or above NU8
+/// activation and, like an export target, a multiple of 10.
+pub fn validate_address_list_height(height: u64, network: ZcashNetwork) -> anyhow::Result<()> {
+    validate_snapshot_height(height, network, "NU8", nu8_activation_height(network))
+}
+
+fn validate_snapshot_height(
+    height: u64,
+    network: ZcashNetwork,
+    upgrade: &str,
+    activation_height: u64,
+) -> anyhow::Result<()> {
     anyhow::ensure!(
         height >= activation_height,
-        "height {} is below NU6.3 activation on {} ({})",
+        "height {} is below {} activation on {} ({})",
         height,
+        upgrade,
         network,
         activation_height
     );
@@ -139,5 +168,14 @@ mod tests {
         assert!(validate_export_height(3_428_150, ZcashNetwork::Main).is_ok());
         assert!(validate_export_height(3_428_150, ZcashNetwork::Test).is_err());
         assert!(validate_export_height(4_134_000, ZcashNetwork::Test).is_ok());
+    }
+
+    #[test]
+    fn validates_address_list_heights() {
+        assert!(validate_address_list_height(3_685_000, ZcashNetwork::Main).is_ok());
+        assert!(validate_address_list_height(3_684_990, ZcashNetwork::Main).is_err());
+        assert!(validate_address_list_height(3_685_005, ZcashNetwork::Main).is_err());
+        assert!(validate_address_list_height(3_685_000, ZcashNetwork::Test).is_err());
+        assert!(validate_address_list_height(4_726_000, ZcashNetwork::Test).is_ok());
     }
 }

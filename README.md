@@ -50,7 +50,7 @@ graph TD
 | **pir-server** | `pir/server/` | YPIR server-side logic: loads tier data, processes encrypted PIR queries, and returns encrypted responses. |
 | **pir-client** | `pir/client/` | YPIR client-side logic: generates encrypted queries, decodes responses, and assembles circuit-ready `ImtProofData`. Provides an async `PirClient` API and a local in-process mode. |
 | **nf-ingest** | `nf-ingest/` | Shared library for nullifier sync from lightwalletd, flat-file storage (`nullifiers.bin`), and configuration. |
-| **nf-server** | `nf-server/` | Unified CLI: `dataset-info`, `sync` (lightwalletd → `nullifiers.tree` → tier files), `verify-root` (raw blocks → authenticated root comparison), and `serve` (PIR HTTP server, feature-gated). |
+| **nf-server** | `nf-server/` | Unified CLI: `dataset-info`, `sync` (lightwalletd → `nullifiers.tree` → tier files), `verify-root` (raw blocks → authenticated root comparison), `address-list` (raw blocks → Bonsai address list), and `serve` (PIR HTTP server, feature-gated). |
 | **pir-test** | `pir/test/` | End-to-end test harness with `small`, `local`, `server`, and `bench` modes. |
 
 ## Pipeline
@@ -79,6 +79,9 @@ authenticated raw-block rebuild.
 
 See [root verification](docs/verify-root.md) for the trust contract, CLI examples,
 failure behavior, and recorded mainnet validation.
+
+`nf-server address-list` reads raw blocks in the same way to build the list of Bonsai
+addresses that can vote. See [the Bonsai address list](docs/address-list.md).
 
 ## Build & Run
 
