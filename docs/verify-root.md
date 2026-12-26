@@ -136,7 +136,8 @@ the complete history has been verified and the tree has been built:
   a future explicit capacity/layout revision.
 
 `sync`, `serve`, lightwalletd protobufs, checkpoint files, and tier formats are
-unchanged. The new RPC transport runs only when `verify-root` is invoked. The
+unchanged. The new RPC transport runs only when `verify-root` or
+[`address-list`](address-list.md) is invoked. The
 always-available command adds parser dependencies to builds. Parser selection follows the
 existing mutually exclusive `zakura` and `upstream` features, preserving the
 workspace's crypto dependency separation. Neither backend adds verification work

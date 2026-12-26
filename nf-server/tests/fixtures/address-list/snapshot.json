@@ -1,0 +1,10 @@
+{
+  "trusted_block_hash": "00000000005640c4d191e566c0ebacc57c7b0d68e0fe55320c9d10c74e12ad5e",
+  "address_list_root": "39ba87e91d92d66529b33e52e133dafd3abc1ab0035fb81b74b4adc477e97b00",
+  "address_list_size": 5,
+  "total_ballots": 126,
+  "addresses_with_zec": 7,
+  "total_zatoshis": 126536609,
+  "bonsai_coins_made": 14,
+  "bonsai_coins_spent": 4
+}

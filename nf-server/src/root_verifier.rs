@@ -25,17 +25,17 @@ pub(crate) struct VerifiedBlock {
     pub(crate) nullifiers: Vec<[u8; 32]>,
 }
 
-/// Authenticate a complete block's effects and return its Ironwood nullifiers.
+/// Authenticate a complete block's effects and return the block.
 ///
 /// Rejects size/encoding errors, trailing bytes, wrong hash or coinbase height,
 /// empty transaction lists, duplicate txids, and a mismatched transaction root.
 /// Does not validate PoW, chain selection, transaction signatures, or ZK proofs.
 /// No I/O or persistent state is used; the expected hash must be authenticated.
-pub(crate) fn verify_block(
+pub(crate) fn authenticate_block(
     raw: &[u8],
     expected_hash: block::Hash,
     expected_height: u64,
-) -> Result<VerifiedBlock> {
+) -> Result<Block> {
     ensure!(raw.len() <= MAX_BLOCK_BYTES, "raw block exceeds size limit");
     let mut cursor = Cursor::new(raw);
     let block = Block::zcash_deserialize(&mut cursor).context("decode raw block")?;
@@ -63,7 +63,16 @@ pub(crate) fn verify_block(
         root == block.header.merkle_root,
         "transaction Merkle root mismatch at height {expected_height}"
     );
+    Ok(block)
+}
 
+/// Authenticate a block with [`authenticate_block`] and return its Ironwood nullifiers.
+pub(crate) fn verify_block(
+    raw: &[u8],
+    expected_hash: block::Hash,
+    expected_height: u64,
+) -> Result<VerifiedBlock> {
+    let block = authenticate_block(raw, expected_hash, expected_height)?;
     Ok(VerifiedBlock {
         previous_hash: block.header.previous_block_hash,
         nullifiers: block

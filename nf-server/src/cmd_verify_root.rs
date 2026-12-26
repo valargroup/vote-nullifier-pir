@@ -115,7 +115,7 @@ pub(crate) async fn run(args: Args) -> Result<()> {
 }
 
 /// Parse exactly 32 bytes of canonical Pallas field representation, without reduction.
-fn parse_root(encoded: &str) -> Result<Fp> {
+pub(crate) fn parse_root(encoded: &str) -> Result<Fp> {
     let bytes: [u8; 32] =
         <[u8; 32]>::from_hex(encoded).context("circuit root must be 32 bytes of hex")?;
     Option::from(Fp::from_repr(bytes)).context("circuit root is not a canonical field element")

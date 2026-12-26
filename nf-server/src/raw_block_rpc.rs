@@ -1,4 +1,4 @@
-//! Bounded, credential-redacting JSON-RPC transport used only by `verify-root`.
+//! Bounded, credential-redacting JSON-RPC transport used only by `verify-root` and `address-list`.
 //! No lightwalletd configuration or standard sync state is consulted.
 
 use std::{path::Path, time::Duration};
@@ -75,7 +75,7 @@ impl RawBlockRpc {
 
     /// Fetch a complete raw block by hash. Retries transient transport, 429, and
     /// 5xx failures at most three times; malformed/oversized data fails immediately.
-    /// A returned block is untrusted until `root_verifier::verify_block` accepts it.
+    /// A returned block is untrusted until `root_verifier::authenticate_block` accepts it.
     pub(crate) async fn fetch(&self, hash: block::Hash) -> Result<Vec<u8>> {
         for attempt in 0..ATTEMPTS {
             match self.fetch_once(hash).await {

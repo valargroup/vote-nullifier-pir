@@ -1,5 +1,8 @@
 # Unreleased
 
+- Add `nf-server address-list`, which builds the list of Bonsai addresses that can
+  vote, and its root, from raw blocks anchored to a trusted snapshot block hash.
+
 - Move the server block decoder to the Zakura revision using Common 7.0.0.
 
 - Widen the snapshot publisher's private PIR tier when more than 524,288 ranges

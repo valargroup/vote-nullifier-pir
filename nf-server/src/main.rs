@@ -5,15 +5,20 @@
 //!   - `dataset-info` — Print the supported nullifier dataset identity.
 //!   - `sync` — Resumable ingest, `nullifiers.tree` checkpoint, PIR tier export.
 //!   - `verify-root` — Rebuild an Ironwood root against a trusted snapshot block hash.
+//!   - `address-list` — Build the Bonsai address list at a trusted snapshot block hash.
 //!   - `serve` — Start the PIR HTTP server (feature-gated behind `serve`).
 
 // Keep parser selection aligned with the workspace's mutually exclusive backends.
 #[cfg(feature = "upstream")]
 extern crate upstream_chain as zakura_chain;
 
+#[cfg(feature = "zakura")]
+mod address_list;
 #[cfg(feature = "serve")]
 mod bootstrap;
 mod build_info;
+#[cfg(feature = "zakura")]
+mod cmd_address_list;
 mod cmd_doctor;
 #[cfg(feature = "serve")]
 mod cmd_serve;
@@ -71,6 +76,9 @@ enum Command {
     Sync(cmd_sync::Args),
     /// Independently verify an Ironwood circuit root against a trusted block hash
     VerifyRoot(cmd_verify_root::Args),
+    /// Build the list of Bonsai addresses that can vote, from a trusted block hash
+    #[cfg(feature = "zakura")]
+    AddressList(cmd_address_list::Args),
     /// Start the PIR HTTP server (requires --features serve)
     #[cfg(feature = "serve")]
     Serve(cmd_serve::Args),
@@ -104,8 +112,14 @@ fn init_sentry(command: &Command) -> sentry::ClientInitGuard {
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
-    if matches!(&cli.command, Command::VerifyRoot(_)) {
-        // The verifier reserves stdout for its machine-readable result.
+    let prints_result = match &cli.command {
+        Command::VerifyRoot(_) => true,
+        #[cfg(feature = "zakura")]
+        Command::AddressList(_) => true,
+        _ => false,
+    };
+    if prints_result {
+        // These commands reserve stdout for their machine-readable result.
         let _ = tracing_subscriber::fmt()
             .with_writer(std::io::stderr)
             .try_init();
@@ -141,6 +155,8 @@ fn main() -> anyhow::Result<()> {
                 }
                 Command::Sync(args) => cmd_sync::run(args).await,
                 Command::VerifyRoot(args) => cmd_verify_root::run(args).await,
+                #[cfg(feature = "zakura")]
+                Command::AddressList(args) => cmd_address_list::run(args).await,
                 #[cfg(feature = "serve")]
                 Command::Serve(args) => cmd_serve::run(args).await,
             }
