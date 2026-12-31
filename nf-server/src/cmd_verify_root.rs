@@ -66,15 +66,15 @@ pub(crate) async fn run(args: Args) -> Result<()> {
         let verified = verify_block(&raw, expected_hash, height)?;
         expected_hash = verified.previous_hash;
         nullifiers.extend(verified.nullifiers);
-        // This v1 keeps action occurrences in memory. Bound them to the current
+        // Keep nullifier occurrences in memory. Bound them to the current
         // publisher's maximum approximate capacity; the tree builder checks exact range capacity.
         ensure!(
             nullifiers.len() <= 2 * (1 << pir_export::MAX_EXPORT_DEPTH),
-            "Ironwood action count exceeds verifier capacity"
+            "Ironwood nullifier count exceeds verifier capacity"
         );
         if height == activation || (args.height - height).is_multiple_of(100) {
             eprintln!(
-                "Verified {}/{} blocks; {} Ironwood actions",
+                "Verified {}/{} blocks; {} Ironwood nullifiers",
                 args.height - height + 1,
                 block_count,
                 nullifiers.len()

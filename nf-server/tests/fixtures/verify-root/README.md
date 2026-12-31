@@ -22,3 +22,22 @@ Do not regenerate expected values from the code under test. When replacing
 fixtures, record their source and independently derive transaction IDs, pool
 contents, and roots. These fixtures cover the first eight Ironwood blocks only;
 they do not represent validation of every later upgrade or a current-tip snapshot.
+
+## NU9 key-switch fixtures
+
+The two `*-key-switch.bin` transactions come from
+[Ztreamer's wallet fixtures](https://github.com/zcashlabs/ztreamer/tree/ac6f1a8591c59b784797d6b252d34b5203bd0e4d/crates/chain/src/parser/v7/fixtures)
+with 1,690-byte payloads and shortened proof bytes. The Ironwood transaction
+contains one 10-input JoinSplit. The Orchard transaction contains two and
+also spends Orchard notes, which must stay out of the Ironwood tree.
+
+To reproduce each `.pb` in that revision's `ztreamer-chain` parser tests,
+deserialize the transaction with Zakura for its txid, call
+`parse_transaction(raw, tx.hash(), 0)`, and convert the result with
+`crate::protobuf::transaction`. Encode a default protobuf `CompactBlock` with
+height 3428150 and that single transaction in `vtx` using Prost.
+
+The test adds each transaction separately to a copy of the final historical
+block and recomputes its Merkle root and header hash. These synthetic tips
+exercise transaction effects and root agreement only. They are not mined
+blocks or evidence of proof validity.

@@ -19,7 +19,7 @@ upstream = [
 ]
 zakura = [
     "dep:zakura-chain",
-    # Keep the shared Common 4.0.0 proofs line on multicore too, or the
+    # Keep the shared Common proofs line on multicore too, or the
     # shared maybe-rayon crate compiles parallel iterators against serial APIs.
     "dep:zakura-halo2-proofs",
     "voting-crypto-deps/vct",
@@ -55,10 +55,10 @@ prometheus         = { version = "0.13", default-features = false, features = ["
 # Always needed
 # Select the protocol parser matching the tree's crypto backend. Both versions
 # support Ironwood; neither backend may pull the other's crypto dependency graph.
-# Pin the chain decoder that uses the same Common 7.0.1-rc.3 types as the voting libraries.
-zakura-chain = { git = "https://github.com/zakura-core/zakura.git", rev = "e9270d12c3dcfce86f4a1c51be01f22998e0a070", default-features = false, optional = true }
+# Use the v7 decoder for Ironwood JoinSplits, including unpaired spends.
+zakura-chain = { git = "https://github.com/zakura-core/zakura.git", rev = "98df9cb79f96dd6c38147d3b9caf1e891e9a796d", default-features = false, optional = true }
 # Align multicore with zakura-chain's maybe-rayon/threads feature unification.
-zakura-halo2-proofs = { version = "=7.0.1-rc.3", default-features = false, features = ["batch", "multicore"], optional = true }
+zakura-halo2-proofs = { version = "=8.0.0-alpha.10", default-features = false, features = ["batch", "multicore"], optional = true }
 upstream-primitives = { package = "zcash_primitives", version = "=0.31.0-pre.0", default-features = false, features = ["std"], optional = true }
 upstream-orchard = { package = "orchard", version = "0.16", default-features = false, features = ["std"], optional = true }
 upstream-chain = { package = "zebra-chain", version = "=14.0.0", default-features = false, optional = true }
@@ -77,6 +77,7 @@ serde_json        = "1"
 sysinfo = { version = "0.33", default-features = false, features = ["system", "disk"] }
 
 [dev-dependencies]
+prost = "0.10.3"
 nonempty = { version = "0.11", default-features = false }
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
