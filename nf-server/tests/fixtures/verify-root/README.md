@@ -23,7 +23,7 @@ fixtures, record their source and independently derive transaction IDs, pool
 contents, and roots. These fixtures cover the first eight Ironwood blocks only;
 they do not represent validation of every later upgrade or a current-tip snapshot.
 
-## NU9 key-switch fixtures
+## NU9 Ironwood JoinSplit fixtures
 
 The two `*-key-switch.bin` transactions come from
 [Ztreamer's wallet fixtures](https://github.com/zcashlabs/ztreamer/tree/ac6f1a8591c59b784797d6b252d34b5203bd0e4d/crates/chain/src/parser/v7/fixtures)
@@ -31,7 +31,12 @@ with 1,690-byte payloads and shortened proof bytes. The Ironwood transaction
 contains one 10-input JoinSplit. The Orchard transaction contains two and
 also spends Orchard notes, which must stay out of the Ironwood tree.
 
-To reproduce each `.pb` in that revision's `ztreamer-chain` parser tests,
+The signed `payment-2x2.bin` and `payment-5x5.bin` transactions are unchanged
+from [Zakura's NU9 payment fixtures](https://github.com/zakura-core/zakura/tree/98df9cb79f96dd6c38147d3b9caf1e891e9a796d/crates/zakura-chain/src/transaction/v7/tests).
+Each input is paired with an output. The compact transactions carry two
+or five nullifiers in field 9 and none in field 13.
+
+To reproduce each `.pb` in the linked Ztreamer revision's `ztreamer-chain` parser tests,
 deserialize the transaction with Zakura for its txid, call
 `parse_transaction(raw, tx.hash(), 0)`, and convert the result with
 `crate::protobuf::transaction`. Encode a default protobuf `CompactBlock` with
