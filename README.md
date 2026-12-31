@@ -64,6 +64,12 @@ nf-server sync (nullifiers → nullifiers.tree → tier files) ──> serve ─
 1. **`nf-server sync`** — Streams Ironwood nullifiers into `nullifiers.bin` (with dataset marker, checkpoint, and index), builds a versioned **`nullifiers.tree`** checkpoint, then writes `tier0.bin`, `tier1.bin`, and `pir_root.json` under `--pir-data-dir`. The dataset marker and root metadata identify the Zcash network. Reruns skip completed stages.
 2. **`nf-server serve`** — Starts an HTTP server that serves tier data and answers YPIR queries. The client downloads tier 0 in plaintext, then privately retrieves one tier 1 row with a single encrypted PIR query.
 
+For NU9, use lightwalletd endpoints that report `pqShieldedSupport` in
+`GetLightdInfo`. Older endpoints can omit key-switch spends. If a previous
+sync covered NU9, rebuild from activation in a fresh data directory and verify
+the new root before publishing. Resuming the old checkpoint cannot recover
+omitted spends. Pre-NU9 snapshots and the tree format are unchanged.
+
 `nf-server verify-root` independently rebuilds an Ironwood circuit root from raw
 blocks anchored to a caller-authenticated snapshot block hash. It is available in
 every build and is separate from the pipeline above: verification adds no calls,

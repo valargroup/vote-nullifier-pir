@@ -55,6 +55,9 @@ pub struct CompactTx {
     /// compact Ironwood action descriptions
     #[prost(message, repeated, tag = "9")]
     pub ironwood_actions: ::prost::alloc::vec::Vec<CompactOrchardAction>,
+    /// Ironwood inputs without paired outputs, in JoinSplit record order.
+    #[prost(bytes = "vec", repeated, tag = "13")]
+    pub ironwood_spend_nullifiers: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
 /// CompactSaplingSpend is a Sapling Spend Description as described in 7.3 of the Zcash
 /// protocol specification.
@@ -198,6 +201,9 @@ pub struct LightdInfo {
     /// example: "/MagicBean:4.1.1/"
     #[prost(string, tag = "14")]
     pub zcashd_subversion: ::prost::alloc::string::String,
+    /// Compact RPCs include unpaired v7 shielded spends.
+    #[prost(bool, tag = "21")]
+    pub pq_shielded_support: bool,
 }
 /// TransparentAddressBlockFilter restricts the results to the given address
 /// or block range.

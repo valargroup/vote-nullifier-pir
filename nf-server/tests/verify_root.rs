@@ -62,7 +62,11 @@ struct Server {
 
 impl Server {
     fn start(mode: Mode) -> Self {
-        let blocks: HashMap<_, _> = RAW
+        Self::with_blocks(mode, RAW)
+    }
+
+    fn with_blocks(mode: Mode, history: [&[u8]; 8]) -> Self {
+        let blocks: HashMap<_, _> = history
             .into_iter()
             .map(|raw| {
                 let block = Block::zcash_deserialize(raw).unwrap();
@@ -197,8 +201,11 @@ fn respond(stream: &mut TcpStream, status: &str, body: &[u8]) {
 }
 
 fn run(server: &Server, root: &str) -> Output {
+    run_at(server, root, snapshot()["hash"].as_str().unwrap())
+}
+
+fn run_at(server: &Server, root: &str, hash: &str) -> Output {
     let dir = tempfile::tempdir().unwrap();
-    let meta = snapshot();
     let output = Command::new(env!("CARGO_BIN_EXE_nf-server"))
         .current_dir(dir.path())
         // These existing sync controls must have no effect on this command.
@@ -212,7 +219,7 @@ fn run(server: &Server, root: &str) -> Output {
             "--height",
             "3428150",
             "--trusted-block-hash",
-            meta["hash"].as_str().unwrap(),
+            hash,
             "--expected-circuit-root",
             root,
             "--block-rpc-url",
@@ -245,6 +252,89 @@ fn verifies_mainnet_snapshot_and_prints_only_json() {
     assert_eq!(result["computed_circuit_root"], meta["circuit_root"]);
     assert_eq!(result["computed_pir_root"], meta["pir_root"]);
     assert_eq!(server.requests.load(Ordering::Relaxed), 8);
+}
+
+#[test]
+#[cfg(feature = "zakura")]
+fn key_switch_roots_match_compact_ingestion() {
+    use nf_ingest::{file_store, rpc::CompactBlock, sync_nullifiers::extract_ironwood_nullifiers};
+    use prost::Message;
+    use voting_crypto_deps::pasta_curves::group::ff::PrimeField;
+    use zakura_chain::transaction::Transaction;
+
+    // Independent Ztreamer projections of one and two 10-in/2-out records.
+    // The latter also carries Orchard spends that must stay out of the tree.
+    let cases: [(&[u8], &[u8], usize); 2] = [
+        (
+            include_bytes!("fixtures/verify-root/ironwood-key-switch.bin"),
+            include_bytes!("fixtures/verify-root/ironwood-key-switch.pb"),
+            1,
+        ),
+        (
+            include_bytes!("fixtures/verify-root/orchard-key-switch.bin"),
+            include_bytes!("fixtures/verify-root/orchard-key-switch.pb"),
+            2,
+        ),
+    ];
+    for (raw, compact, records) in cases {
+        let tx = Transaction::zcash_deserialize(raw).unwrap();
+        let block = CompactBlock::decode(compact).unwrap();
+        assert_eq!(block.vtx[0].hash, tx.hash().0);
+        assert_eq!(block.vtx[0].ironwood_actions.len(), 2 * records);
+        assert_eq!(block.vtx[0].ironwood_spend_nullifiers.len(), 8 * records);
+        let spends = extract_ironwood_nullifiers(block).unwrap();
+        let mut actual: Vec<_> = spends.iter().map(|(_, nf)| nf.clone()).collect();
+        let mut expected: Vec<_> = tx
+            .ironwood_nullifiers()
+            .map(|nf| <[u8; 32]>::from(nf.to_owned()).to_vec())
+            .collect();
+        assert_eq!(actual.len(), 10 * records);
+        actual.sort();
+        expected.sort();
+        assert_eq!(actual, expected);
+
+        // Extend the independently downloaded compact snapshot through the same
+        // append/load path as sync, without using any raw block data for its root.
+        let dir = tempfile::tempdir().unwrap();
+        let base: Vec<_> = snapshot()["nullifiers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| (3428150, hex::decode(v.as_str().unwrap()).unwrap()))
+            .collect();
+        file_store::append_nullifiers(dir.path(), &base).unwrap();
+        file_store::append_nullifiers(dir.path(), &spends).unwrap();
+        let tree = pir_export::build_pir_tree_from_nullifiers(
+            file_store::load_all_nullifiers(dir.path()).unwrap(),
+        )
+        .unwrap();
+        let root = hex::encode(tree.circuit_root.to_repr());
+
+        // Recommit the modified tip, leaving its seven ancestors intact.
+        let mut history = RAW;
+        let mut tip = Block::zcash_deserialize(history[7]).unwrap();
+        tip.transactions.push(Arc::new(tx));
+        Arc::make_mut(&mut tip.header).merkle_root =
+            tip.transactions.iter().map(|tx| tx.hash()).collect();
+        let mut bytes = Vec::new();
+        tip.zcash_serialize(&mut bytes).unwrap();
+        history[7] = &bytes;
+        let server = Server::with_blocks(Mode::Valid, history);
+        let output = run_at(&server, &root, &tip.hash().to_string());
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(result["ironwood_actions"], base.len() + spends.len());
+        assert_eq!(result["computed_circuit_root"], root);
+        assert_eq!(
+            result["computed_pir_root"],
+            hex::encode(tree.pir_root.to_repr())
+        );
+        println!("{records} key-switch record(s): {result}");
+    }
 }
 
 #[test]

@@ -21,7 +21,7 @@ pub(crate) const MAX_BLOCK_BYTES: usize = zakura_chain::block::MAX_BLOCK_BYTES a
 pub(crate) struct VerifiedBlock {
     /// Authenticated predecessor, to use as the next request's expected hash.
     pub(crate) previous_hash: block::Hash,
-    /// All Ironwood action nullifiers, in transaction/action order, as canonical bytes.
+    /// All Ironwood spends, including unpaired JoinSplit inputs, as canonical bytes.
     pub(crate) nullifiers: Vec<[u8; 32]>,
 }
 

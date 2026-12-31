@@ -30,7 +30,7 @@ At each height it:
 3. Checks the expected descending coinbase height and rejects an empty transaction list.
 4. Recomputes every transaction ID, rejects duplicate transaction IDs, and requires
    their ordered Merkle root to equal the header's transaction commitment.
-5. Extracts all Ironwood action nullifiers from the verified transaction effects.
+5. Extracts every Ironwood nullifier, including JoinSplit inputs without paired outputs.
 
 Under the binding assumptions of the protocol hashes, removing/changing an
 Ironwood action changes its transaction ID; excluding a transaction changes the
@@ -42,10 +42,9 @@ activation constant, not from provider-reported tip or stream completion.
 
 The commitment rules are specified in [ZIP 244](https://zips.z.cash/zip-0244) and
 the Ironwood extension in [ZIP 229](https://zips.z.cash/zip-0229). The implementation
-uses pinned `zakura-chain` parsing, hashing, and Merkle code: version `6.1.0`
-for the default Zakura backend and version `5.0.0` for the upstream backend.
-Both support Ironwood and are tested against the same mainnet fixtures. It does not
-define a new hash function or commitment format.
+uses the default Zakura backend for v7 Ironwood JoinSplits. The optional upstream
+backend uses Zebra and covers the earlier Ironwood format. Both run the same
+historical mainnet fixtures.
 
 This is **content verification relative to an authenticated history**, not full
 consensus validation. It does not discover the best chain, validate difficulty or
@@ -60,13 +59,14 @@ The resulting root uses the existing dataset-version-2 tree algorithm: sort and
 deduplicate nullifiers, add protocol sentinels and padding, construct the depth-19
 PIR tree, then extend to the depth-29 circuit root. The root commits to that
 normalized tree, not transaction order or action occurrence counts. The report's
-`ironwood_actions` counts occurrences before normalization. See
+`ironwood_actions` counts nullifier occurrences before normalization, including
+unpaired inputs. See
 [the tree specification](pir-tree-spec.md) for the exact layout.
 
 ## Invocation
 
 ```bash
-cargo +1.91.0 build --locked -p nf-server
+cargo build --locked -p nf-server
 
 target/debug/nf-server verify-root \
   --zcash-network main \
@@ -135,12 +135,11 @@ the complete history has been verified and the tree has been built:
   result. Tree depth grows from 19 to 20 as needed; larger datasets require
   a future explicit capacity/layout revision.
 
-`sync`, `serve`, lightwalletd protobufs, checkpoint files, and tier formats are
-unchanged. The new RPC transport runs only when `verify-root` is invoked. The
-always-available command adds parser dependencies to builds. Parser selection follows the
-existing mutually exclusive `zakura` and `upstream` features, preserving the
-workspace's crypto dependency separation. Neither backend adds verification work
-to standard ingestion.
+The raw block RPC runs only during `verify-root`. Compact sync uses the paired
+nullifiers in `ironwoodActions` and the remaining `ironwoodSpendNullifiers`.
+For a 10-input key switch with two outputs, these lists contribute two and eight
+nullifiers respectively. Their order can differ from the raw block order across
+multiple JoinSplits. Sorting before tree construction makes the roots identical.
 
 ## Mainnet validation: 2026-09-10
 

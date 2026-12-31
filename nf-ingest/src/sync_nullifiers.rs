@@ -10,7 +10,7 @@ use pir_types::ZcashNetwork;
 use crate::download::connect_lwd;
 use crate::file_store;
 use crate::rpc::compact_tx_streamer_client::CompactTxStreamerClient;
-use crate::rpc::{BlockId, BlockRange, ChainSpec, CompactBlock, TreeState};
+use crate::rpc::{BlockId, BlockRange, ChainSpec, CompactBlock, Empty, LightdInfo, TreeState};
 
 /// How many blocks to request per gRPC streaming call.
 const BATCH_SIZE: u64 = 10_000;
@@ -52,20 +52,39 @@ pub fn resume_height(dir: &Path, network: ZcashNetwork) -> Result<u64> {
     }
 }
 
-fn extract_ironwood_nullifiers(block: CompactBlock) -> Result<Vec<(u64, Vec<u8>)>> {
+/// Collect Ironwood spends for the snapshot. The tree sorts the nullifiers, so
+/// paired and unpaired inputs need not be interleaved across JoinSplit records.
+pub fn extract_ironwood_nullifiers(block: CompactBlock) -> Result<Vec<(u64, Vec<u8>)>> {
     let mut nullifiers = Vec::new();
     for tx in block.vtx {
-        for action in tx.ironwood_actions {
+        let paired = tx
+            .ironwood_actions
+            .into_iter()
+            .map(|action| action.nullifier);
+        for nf in paired.chain(tx.ironwood_spend_nullifiers) {
             anyhow::ensure!(
-                action.nullifier.len() == 32,
+                nf.len() == 32,
                 "Ironwood nullifier at height {} has {} bytes; expected 32",
                 block.height,
-                action.nullifier.len()
+                nf.len()
             );
-            nullifiers.push((block.height, action.nullifier));
+            nullifiers.push((block.height, nf));
         }
     }
     Ok(nullifiers)
+}
+
+// NU9 has no fixed activation height on custom test networks. Only the
+// pre-NU9 Ironwood branches (NU6.3, NU7, NU8) can omit the capability.
+fn validate_spend_support(url: &str, info: &LightdInfo, target: u64) -> Result<()> {
+    let branch = info.consensus_branch_id.to_ascii_lowercase();
+    let pre_nu9 = matches!(branch.as_str(), "37a5165b" | "77190ad9" | "42e13092");
+    anyhow::ensure!(
+        info.pq_shielded_support || (pre_nu9 && info.block_height >= target),
+        "lightwalletd {url} cannot confirm complete Ironwood spends at height {target} (branch {branch}, tip {}); use an endpoint with pqShieldedSupport",
+        info.block_height
+    );
+    Ok(())
 }
 
 fn validate_ironwood_tree_state(
@@ -226,6 +245,12 @@ pub async fn sync(
     let target = resolve_target(start, max_height, chain_tip);
 
     for (url, client) in connected_urls.iter().zip(clients.iter_mut()) {
+        let info = client
+            .get_lightd_info(Request::new(Empty {}))
+            .await
+            .with_context(|| format!("get shielded spend support from {url}"))?
+            .into_inner();
+        validate_spend_support(url, &info, target)?;
         require_ironwood_tree_state(client, url, network, target).await?;
     }
 
@@ -338,6 +363,50 @@ mod tests {
         assert_eq!(file_store::nullifier_count(&dir).unwrap(), 0);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unpaired_spends_require_a_capable_server_after_nu8() {
+        use prost::Message;
+
+        let mut info = crate::rpc::LightdInfo {
+            block_height: MAINNET_ACTIVATION,
+            ..Default::default()
+        };
+        for branch in ["37a5165b", "77190AD9", "42e13092"] {
+            info.consensus_branch_id = branch.into();
+            validate_spend_support("test", &info, MAINNET_ACTIVATION).unwrap();
+            assert!(validate_spend_support("test", &info, MAINNET_ACTIVATION + 1).is_err());
+        }
+        for branch in ["3d9f4c21", "", "ffffffff"] {
+            info.consensus_branch_id = branch.into();
+            assert!(validate_spend_support("test", &info, MAINNET_ACTIVATION).is_err());
+        }
+        // LightdInfo.pqShieldedSupport is field 21, distinct from PQ transparent support.
+        info.merge([0xa8, 0x01, 0x01].as_slice()).unwrap();
+        validate_spend_support("test", &info, MAINNET_ACTIVATION).unwrap();
+    }
+
+    #[test]
+    fn unpaired_only_transaction_checks_length_and_excludes_orchard() {
+        use prost::Message;
+
+        let mut wire = vec![0x62, 32]; // Orchard spend, tag 12
+        wire.extend([1; 32]);
+        wire.extend([0x6a, 32]); // Ironwood spend, tag 13
+        wire.extend([2; 32]);
+        let mut block = CompactBlock {
+            height: MAINNET_ACTIVATION,
+            vtx: vec![crate::rpc::CompactTx::decode(wire.as_slice()).unwrap()],
+            ..Default::default()
+        };
+        assert_eq!(
+            extract_ironwood_nullifiers(block.clone()).unwrap(),
+            vec![(MAINNET_ACTIVATION, vec![2; 32])]
+        );
+        block.vtx[0].ironwood_spend_nullifiers[0].pop();
+        let err = extract_ironwood_nullifiers(block).unwrap_err();
+        assert!(err.to_string().contains("31 bytes"));
     }
 
     #[test]
