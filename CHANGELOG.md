@@ -1,6 +1,6 @@
 # Unreleased
 
-- Move the server block decoder to the Zakura revision using Common 7.0.0.
+- Use the published Common 8.0.0-alpha.12 crates to decode Zakura blocks. The voting tree still uses Common 7.
 
 - Widen the snapshot publisher's private PIR tier when more than 524,288 ranges
   are needed, selecting 12+8 while preserving the depth-29 circuit root.
