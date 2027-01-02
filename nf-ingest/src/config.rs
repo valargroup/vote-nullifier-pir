@@ -21,6 +21,7 @@ pub const DEFAULT_LWD_URLS: &[&str] = &[
     "https://us.zec.stardust.rest:443",
     "https://eu.zec.stardust.rest:443",
     "https://zec.rocks:443",
+    "https://rpc.fastz.cash:443",
 ];
 
 /// The default single URL used in CLI `--lwd-url` defaults.
